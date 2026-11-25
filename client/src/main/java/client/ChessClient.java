@@ -85,13 +85,14 @@ public class ChessClient {
     private void inGameCommand(Scanner scanner, String command) {
         command = (command+" -").trim().split("\\s+", 2)[0]; // Get First Word
         switch (command) {
-            case "help" -> preLoginHelp();
-            case "redraw", "board" -> System.out.println("Redrawing Board");
-            case "leave" -> System.out.println("Leaving Game");
+            case "help" -> inGameHelp();
+            case "redraw", "board" -> System.out.println("Redrawing Board...");
+            case "leave" -> inGame=false;
             case "make", "move" -> System.out.println("Making Move");
             case "resign" -> System.out.println("Resigning");
             case "highlight", "legal", "moves" -> System.out.println("Highlighting Legal Moves");
-            case "logout", "create", "list", "play", "observe", "settings","quit", "login", "register" ->
+            case "settings" -> changeSettings(scanner);
+            case "logout", "create", "list", "play", "observe", "quit", "login", "register" ->
                     System.out.println("You must leave the game before you can use that command. Type 'leave' to do so!");
             default -> System.out.println("Sorry! I didn't understand that. Type 'help' for a list of options.");
         }
@@ -113,6 +114,17 @@ public class ChessClient {
                 "\t'list games' - get a list of games you can observe or join\n" +
                 "\t'play game' - join a game of chess as a player\n"+
                 "\t'observe game' - observe a game of chess\n"+
+                "\t'settings' - change the board's color scheme");
+    }
+
+    private void inGameHelp() {
+        System.out.println("To get started playing the game, type one of the following commands:\n"+
+                "\t'help' - print out these instructions\n"+
+                "\t'redraw chess board' - show the current board state\n"+
+                "\t'leave' - leave the current game you're playing (Warning: You cannot come back)\n" +
+                "\t'make move' - if it's your turn, move one of your pieces\n" +
+                "\t'resign' - forfeit and end the game\n"+
+                "\t'highlight legal moves' - show what moves a piece can make\n"+
                 "\t'settings' - change the board's color scheme");
     }
 
