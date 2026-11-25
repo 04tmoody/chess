@@ -16,10 +16,13 @@ public class ChessClient {
 
     private final ServerFacade server;
     private boolean loggedIn = false;
+    private boolean inGame = false;
     private String auth = null;
     private String user = null;
     private boolean finished;
     private final ChessDisplay display;
+    private GameData currentGame = null;
+    private ChessGame.TeamColor userColor = null;
 
     public ChessClient(String serverUrl) {
         server = new ServerFacade(serverUrl);
@@ -31,9 +34,15 @@ public class ChessClient {
         System.out.println("Welcome to Chess240!");
         try (Scanner scanner = new Scanner(System.in)) {
             while (!finished) {
+                if (inGame) {
+                    display.displayBoard(currentGame.game().getBoard(),userColor==ChessGame.TeamColor.BLACK);
+                    System.out.println("Playing: "+currentGame.gameName());
+                }
                 System.out.print((loggedIn ? "["+user+"]" : "[Unknown User]")+" >>> ");
                 String command = scanner.nextLine().toLowerCase(Locale.ROOT);
-                if (loggedIn) {
+                if (inGame) {
+                    inGameCommand(scanner,command);
+                } else if (loggedIn) {
                     postLoginCommand(scanner, command);
                 } else {
                     preLoginCommand(scanner, command);
@@ -49,53 +58,42 @@ public class ChessClient {
                 System.out.println("Thanks for playing chess. Goodbye!");
                 finished = true;
             }
-            case "help" -> {
-                preLoginHelp();
-            }
-            case "login" -> {
-                login(scanner);
-            }
-            case "register" -> {
-                register(scanner);
-            }
-            case "logout", "create game", "list games", "play game", "observe game", "settings" -> {
-                System.out.println("You must login first before you can use that command. Type 'login' to do so!");
-            }
-            default -> {
-                System.out.println("Sorry! I didn't understand that. Type 'help' for a list of options.");
-            }
+            case "help" -> preLoginHelp();
+            case "login" -> login(scanner);
+            case "register" -> register(scanner);
+            case "logout", "create game", "list games", "play game", "observe game", "settings" ->
+                    System.out.println("You must login first before you can use that command. Type 'login' to do so!");
+            default -> System.out.println("Sorry! I didn't understand that. Type 'help' for a list of options.");
         }
     }
 
     private void postLoginCommand(Scanner scanner, String command) {
         switch (command) {
-            case "help" -> {
-                postLoginHelp();
-            }
-            case "logout" -> {
-                logout();
-            }
-            case "create game" -> {
-                createGame(scanner);
-            }
-            case "list games" -> {
-                listGames();
-            }
-            case "play game" -> {
-                playGame(scanner);
-            }
-            case "observe game" -> {
-                observeGame(scanner);
-            }
-            case "settings" -> {
-                changeSettings(scanner);
-            }
-            case "quit", "login", "register" -> {
+            case "help" -> postLoginHelp();
+            case "logout" -> logout();
+            case "create game" -> createGame(scanner);
+            case "list games" -> listGames();
+            case "play game" -> playGame(scanner);
+            case "observe game" -> observeGame(scanner);
+            case "settings" -> changeSettings(scanner);
+            case "quit", "login", "register" ->
                 System.out.println("You must logout first before you can use that command. Type 'logout' to do so!");
-            }
-            default -> {
-                System.out.println("Sorry! I didn't understand that. Type 'help' for a list of options.");
-            }
+            default -> System.out.println("Sorry! I didn't understand that. Type 'help' for a list of options.");
+        }
+    }
+
+    private void inGameCommand(Scanner scanner, String command) {
+        command = (command+" -").trim().split("\\s+", 2)[0]; // Get First Word
+        switch (command) {
+            case "help" -> preLoginHelp();
+            case "redraw", "board" -> System.out.println("Redrawing Board");
+            case "leave" -> System.out.println("Leaving Game");
+            case "make", "move" -> System.out.println("Making Move");
+            case "resign" -> System.out.println("Resigning");
+            case "highlight", "legal", "moves" -> System.out.println("Highlighting Legal Moves");
+            case "logout", "create", "list", "play", "observe", "settings","quit", "login", "register" ->
+                    System.out.println("You must leave the game before you can use that command. Type 'leave' to do so!");
+            default -> System.out.println("Sorry! I didn't understand that. Type 'help' for a list of options.");
         }
     }
 
@@ -256,8 +254,9 @@ public class ChessClient {
                 server.joinGame(gameID,color,auth);
                 System.out.println("Joined Game '"+games.get(game-1).gameName()+
                                     "' as "+color.toUpperCase(Locale.ROOT)+"!");
-                ChessGame myGame = games.get(game-1).game();
-                display.displayBoard(myGame.getBoard(),color.equals("BLACK"));
+                currentGame = games.get(game-1);
+                userColor = color.equals("WHITE") ? ChessGame.TeamColor.WHITE : ChessGame.TeamColor.BLACK;
+                inGame = true;
             } catch (Exception ex) {
                 System.out.printf("Game #%s could not be found. Try a number from 1-%d\n",gameInput,games.size());
             }
@@ -279,8 +278,9 @@ public class ChessClient {
                 }
                 int gameID = games.get(game-1).gameID();
                 System.out.println("Observing Game '"+games.get(game-1).gameName()+ "'!");
-                ChessGame myGame = games.get(game-1).game();
-                display.displayBoard(myGame.getBoard(),false);
+                currentGame = games.get(game-1);
+                userColor = ChessGame.TeamColor.WHITE;
+                inGame = true;
             } catch (Exception ex) {
                 System.out.printf("Game #%s could not be found. Try a number from 1-%d\n",gameInput,games.size());
             }
