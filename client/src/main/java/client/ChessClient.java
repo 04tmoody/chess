@@ -113,8 +113,9 @@ public class ChessClient {
                 "\t'logout' - log out of your account\n"+
                 "\t'create game' - create a new chess game\n" +
                 "\t'list games' - get a list of games you can observe or join\n" +
-                "\t'play game' - join a game of chess as a player"+
-                "\t'observe game' - observe a game of chess");
+                "\t'play game' - join a game of chess as a player\n"+
+                "\t'observe game' - observe a game of chess\n"+
+                "\t'settings' - change the board's color scheme");
     }
 
     private void login(Scanner scanner) {

@@ -58,7 +58,7 @@ public class ChessDisplay {
         if (flipped) {
             columns = List.of("h","g","f","e","d","c","b","a");
         }
-        System.out.print(resetColor+"  "+labelColor);
+        System.out.print(resetColor+"   "+labelColor);
         columns.forEach(letter -> System.out.print(" "+letter+"\u2003"));
         System.out.println("  "+resetColor);
         for (int row_i=8; row_i>=1; row_i--) {
@@ -88,7 +88,7 @@ public class ChessDisplay {
             System.out.print(labelColor+" "+row+resetColor);
             System.out.println();
         }
-        System.out.print(resetColor+"  "+labelColor);
+        System.out.print(resetColor+"   "+labelColor);
         columns.forEach(letter -> System.out.print(" "+letter+"\u2003"));
         System.out.println("  "+resetColor);
     }
