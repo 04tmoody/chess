@@ -9,10 +9,11 @@ import client.ServerFacade;
 import model.AuthData;
 import model.GameData;
 import ui.ChessDisplay;
+import websocket.messages.ServerMessage;
 
 import static ui.EscapeSequences.*;
 
-public class ChessClient {
+public class ChessClient implements ServerMessageObserver {
 
     private final ServerFacade server;
     private boolean loggedIn = false;
@@ -316,5 +317,9 @@ public class ChessClient {
         } catch (Exception ex) {
             System.out.println("Hmmm... I don't know that color scheme. Sorry!");
         }
+    }
+
+    public void notify(ServerMessage message) {
+
     }
 }
