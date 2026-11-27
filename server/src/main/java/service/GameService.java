@@ -1,6 +1,7 @@
 package service;
 
 import chess.ChessGame;
+import chess.ChessMove;
 import dataaccess.DataAccessException;
 import dataaccess.GameDao;
 import dataaccess.sql.DatabaseGameDao;
@@ -64,5 +65,34 @@ public class GameService {
 
     public void clear() throws DataAccessException {
         gameDao.clear();
+    }
+
+    public GameData connect(String auth, int gameID) throws Exception {
+        if (!authService.authorized(auth)) {
+            throw new UnauthorizedException("Error: unauthorized");
+        }
+        GameData game = gameDao.getGame(gameID);
+        if (game == null) {
+            throw new Exception("Error: bad request");
+        }
+        return game;
+    }
+
+    public GameData makeMove(String auth, int gameID, ChessMove move) throws Exception {
+        GameData gameData = connect(auth, gameID);
+        String username = authService.username(auth);
+        ChessGame game = gameData.game();
+        ChessGame.TeamColor turn = game.getTeamTurn();
+        boolean isWhite = username.equals(gameData.whiteUsername());
+        boolean isBlack = username.equals(gameData.blackUsername());
+        if (!(isWhite || isBlack)) {
+            throw new Exception("Error: moving as observer");
+        }
+        if ((turn==ChessGame.TeamColor.WHITE && !isWhite) || (turn==ChessGame.TeamColor.BLACK && !isBlack)) {
+            throw new Exception("Error: moving out of turn");
+        }
+        game.makeMove(move);
+        gameDao.updateGame(gameData.gameID(),gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),game);
+        return gameData;
     }
 }
