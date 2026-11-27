@@ -19,7 +19,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private final GameService gameService;
     private final AuthService authService;
-    private final Map<Integer,ConnectionManager> connections = new ConcurrentHashMap<>()ashMap<>();
+    private final Map<Integer,ConnectionManager> connections = new ConcurrentHashMap<>();
 
     public WebSocketHandler(GameService gameService, AuthService authService) {
         this.gameService = gameService;
