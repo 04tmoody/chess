@@ -7,10 +7,15 @@ import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
+import model.GameData;
 import org.jetbrains.annotations.NotNull;
 import service.AuthService;
 import service.GameService;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,17 +44,44 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleMessage(@NotNull WsMessageContext ctx) throws Exception {
-        UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         var connection = new Connection(ctx.session);
-        switch (command.getCommandType()) {
-            case CONNECT -> connect(command,connection);
-            case MAKE_MOVE -> makeMove(command,connection);
-            case LEAVE -> leave(command,connection);
-            case RESIGN -> resign(command,connection);
+        try {
+            UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+            switch (command.getCommandType()) {
+                case CONNECT -> connect(command, connection);
+                case MAKE_MOVE -> makeMove(command, connection);
+                case LEAVE -> leave(command, connection);
+                case RESIGN -> resign(command, connection);
+            }
+        }  catch (Exception e) {
+            connection.send(new Gson().toJson(new ErrorMessage("Error: "+e.getMessage())));
         }
     }
 
-    private void connect(UserGameCommand command, Connection connection) {}
+    private void connect(UserGameCommand command, Connection connection) throws Exception {
+        String auth = command.getAuthToken();
+        int gameID = command.getGameID();
+        GameData gameData = gameService.connect(auth,gameID);
+        String username = authService.username(auth);
+        if (!connections.containsKey(gameID)) {
+            connections.put(gameID,new ConnectionManager());
+        }
+        ConnectionManager manager = connections.get(gameID);
+        manager.add(connection,username);
+        ServerMessage message = new LoadGameMessage(gameData.game());
+        connection.send(new Gson().toJson(message));
+        String joinMessage = username + " joined";
+        if (username.equals(gameData.whiteUsername())) {
+            joinMessage += " as WHITE";
+        } else if (username.equals(gameData.blackUsername())) {
+            joinMessage += " as BLACK";
+        } else {
+            joinMessage += " as an observer";
+        }
+        ServerMessage notification = new NotificationMessage(joinMessage);
+        manager.broadcastAll(connection,notification);
+    }
+
     private void makeMove(UserGameCommand command, Connection connection) {}
     private void leave(UserGameCommand command, Connection connection) {}
     private void resign(UserGameCommand command, Connection connection) {}

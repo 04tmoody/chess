@@ -10,8 +10,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ConnectionManager {
     private final Map<Connection, String> connections = new ConcurrentHashMap<>();
 
-    public void add(Connection connection, String visitorName) {
-        connections.put(connection, visitorName);
+    public void add(Connection connection, String connectionName) {
+        connections.put(connection, connectionName);
     }
 
     public String remove(Connection connection) {

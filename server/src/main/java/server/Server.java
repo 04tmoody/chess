@@ -5,9 +5,9 @@ import dataaccess.DataAccessException;
 import dataaccess.DatabaseManager;
 import io.javalin.*;
 import io.javalin.http.Context;
-import model.UserData;
 import model.request.*;
 import model.result.*;
+import server.websocket.WebSocketHandler;
 import service.*;
 
 import java.util.Map;
@@ -18,6 +18,7 @@ public class Server {
     private final UserService userService = new UserService(authService);
     private final GameService gameService = new GameService(authService);
     private final Javalin javalin;
+    private final WebSocketHandler webSocketHandler;
 
     public Server() {
 
@@ -28,6 +29,7 @@ public class Server {
             throw new RuntimeException("Failed to initialize database: " + e.getMessage(),e);
         }
 
+        webSocketHandler = new WebSocketHandler(gameService,authService);
 
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
 
@@ -38,6 +40,11 @@ public class Server {
         javalin.get("/game",this::listGames);
         javalin.post("/game",this::createGame);
         javalin.put("/game",this::joinGame);
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
+        });
     }
 
     private void clear(Context ctx) throws DataAccessException {
