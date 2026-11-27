@@ -213,4 +213,40 @@ public class GameServiceTests {
 
         assertTrue(saved.game().isGameOver());
     }
+
+    @Test
+    @DisplayName("Resign - Positive Case")
+    void resignSuccess() {
+        int gameID = setupGame();
+        GameData result = assertDoesNotThrow(() -> service.resign(auth, gameID));
+        assertTrue(result.game().isGameOver());
+        assertEquals("Test User", result.whiteUsername());
+        assertEquals("Black Player", result.blackUsername());
+    }
+
+    @Test
+    @DisplayName("Resign - Positive Case (Out of Turn)")
+    void resignOutOfTurn() {
+        int gameID = setupGame();
+        GameData result = assertDoesNotThrow(() -> service.resign(blackAuth, gameID));
+        assertTrue(result.game().isGameOver());
+        assertEquals(ChessGame.TeamColor.WHITE, result.game().getTeamTurn());
+    }
+
+    @Test
+    @DisplayName("Resign - Negative Case (Observer)")
+    void resignObserver() {
+        int gameID = setupGame();
+        assertThrows(Exception.class, () -> service.resign(observerAuth, gameID));
+        GameData saved = assertDoesNotThrow(() -> service.connect(auth, gameID));
+        assertFalse(saved.game().isGameOver());
+    }
+
+    @Test
+    @DisplayName("Resign - Negative Case (Game Over)")
+    void resignGameOver() {
+        int gameID = setupGame();
+        assertDoesNotThrow(() -> service.resign(auth, gameID));
+        assertThrows(Exception.class, () -> service.resign(blackAuth, gameID));
+    }
 }
