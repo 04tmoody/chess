@@ -49,6 +49,15 @@ public class GameServiceTests {
         return gameID;
     }
 
+    private GameData move(String auth, int gameID, int startRow, int startCol, int endRow, int endCol) {
+        ChessMove move = new ChessMove(
+                new ChessPosition(startRow, startCol),
+                new ChessPosition(endRow, endCol),
+                null
+        );
+        return assertDoesNotThrow(() -> service.makeMove(auth, gameID, move));
+    }
+
     @Test
     @DisplayName("Create Game - Positive Case")
     void createGameSuccess() {
@@ -185,5 +194,23 @@ public class GameServiceTests {
         GameData saved = assertDoesNotThrow(() -> service.connect(auth, gameID));
         assertEquals(result.game().getBoard(), saved.game().getBoard());
         assertEquals(ChessGame.TeamColor.BLACK, saved.game().getTeamTurn());
+    }
+
+    @Test
+    @DisplayName("Make Move - Positive Case (Checkmate)")
+    void makeMoveCheckmate() {
+        int gameID = setupGame();
+
+        move(auth, gameID, 2, 6, 3, 6);      // f3
+        move(blackAuth, gameID, 7, 5, 5, 5); // e5
+        move(auth, gameID, 2, 7, 4, 7);      // g4
+        GameData result = move(blackAuth, gameID, 8, 4, 4, 8); // Qh4#
+
+        assertTrue(result.game().isInCheckmate(ChessGame.TeamColor.WHITE));
+        assertTrue(result.game().isGameOver());
+
+        GameData saved = assertDoesNotThrow(() -> service.connect(auth, gameID));
+
+        assertTrue(saved.game().isGameOver());
     }
 }
