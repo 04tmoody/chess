@@ -15,18 +15,37 @@ import static org.junit.jupiter.api.Assertions.*;
 public class GameServiceTests {
     private GameService service;
     private String auth;
+    private String blackAuth;
+    private String observerAuth;
 
     @BeforeEach
     void setup() {
         AuthService authService = new AuthService();
-        assertDoesNotThrow(authService::clear);
         UserService userService = new UserService(authService);
-        auth = assertDoesNotThrow(() -> userService.register(
-                new RegisterRequest("Test User","Password","email@email.com")
-        ).authToken());
         service = new GameService(authService);
+
+        assertDoesNotThrow(authService::clear);
         assertDoesNotThrow(userService::clear);
         assertDoesNotThrow(service::clear);
+
+        auth = assertDoesNotThrow(() -> userService.register(
+                new RegisterRequest("Test User", "Password", "email@email.com")).authToken()
+        );
+
+        blackAuth = assertDoesNotThrow(() -> userService.register(
+                new RegisterRequest("Black Player", "Password", "black@email.com")).authToken()
+        );
+
+        observerAuth = assertDoesNotThrow(() -> userService.register(
+                new RegisterRequest("Observer", "Password", "observer@email.com")).authToken()
+        );
+    }
+
+    private int setupGame() {
+        int gameID = assertDoesNotThrow(() -> service.createGame(new CreateGameRequest("Test Game"), auth)).gameID();
+        assertDoesNotThrow(() -> service.joinGame(new JoinGameRequest("WHITE", gameID), auth));
+        assertDoesNotThrow(() -> service.joinGame(new JoinGameRequest("BLACK", gameID), blackAuth));
+        return gameID;
     }
 
     @Test
@@ -111,5 +130,39 @@ public class GameServiceTests {
         assertDoesNotThrow(() -> service.joinGame(req2,auth));
         JoinGameRequest req3 = new JoinGameRequest("WHITE",gameID);
         assertThrows(AlreadyTakenException.class, () -> service.joinGame(req3,auth));
+    }
+
+    @Test
+    @DisplayName("Connect - Positive Case (Player)")
+    void connectPlayerSuccess() {
+        int gameID = setupGame();
+        GameData result = assertDoesNotThrow(() -> service.connect(auth, gameID));
+        assertEquals(gameID, result.gameID());
+        assertEquals("Test User", result.whiteUsername());
+        assertEquals("Black Player", result.blackUsername());
+        assertNotNull(result.game());
+    }
+
+    @Test
+    @DisplayName("Connect - Positive Case (Observer)")
+    void connectObserverSuccess() {
+        int gameID = setupGame();
+        GameData result = assertDoesNotThrow(() -> service.connect(observerAuth, gameID));
+        assertEquals(gameID, result.gameID());
+        assertEquals("Test User", result.whiteUsername());
+        assertEquals("Black Player", result.blackUsername());
+    }
+
+    @Test
+    @DisplayName("Connect - Negative Case (Unauthorized)")
+    void connectUnauthorized() {
+        int gameID = setupGame();
+        assertThrows(UnauthorizedException.class, () -> service.connect("fake", gameID));
+    }
+
+    @Test
+    @DisplayName("Connect - Negative Case (Invalid Game ID)")
+    void connectBadID() {
+        assertThrows(Exception.class, () -> service.connect(auth, -1));
     }
 }
