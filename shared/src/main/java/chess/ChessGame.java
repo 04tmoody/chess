@@ -16,10 +16,12 @@ public class ChessGame {
 
     private TeamColor turn;
     private ChessBoard board;
+    private boolean gameOver;
 
     public ChessGame() {
         turn = TeamColor.WHITE;
         board = new ChessBoard();
+        gameOver = false;
         board.resetBoard();
     }
 
@@ -38,6 +40,12 @@ public class ChessGame {
     public void setTeamTurn(TeamColor team) {
         turn = team;
     }
+
+    public void setGameOver(boolean gameOver) {
+        this.gameOver = gameOver;
+    }
+
+    public boolean isGameOver() {return gameOver;}
 
     /**
      * Enum identifying the 2 possible teams in a chess game
