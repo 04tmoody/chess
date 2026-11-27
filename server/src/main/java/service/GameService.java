@@ -95,6 +95,10 @@ public class GameService {
             throw new Exception("Error: moving after game over");
         }
         game.makeMove(move);
+        ChessGame.TeamColor nextTurn = game.getTeamTurn();
+        if (game.isInCheckmate(nextTurn) || game.isInStalemate(nextTurn)) {
+            game.setGameOver(true);
+        }
         gameDao.updateGame(gameData.gameID(),gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),game);
         return gameData;
     }
@@ -114,5 +118,22 @@ public class GameService {
         game.setGameOver(true);
         gameDao.updateGame(gameData.gameID(),gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),game);
         return gameData;
+    }
+
+    public GameData leave(String auth, int gameID) throws Exception {
+        GameData gameData = connect(auth, gameID);
+        String username = authService.username(auth);
+        String whiteUsername = gameData.whiteUsername();
+        String blackUsername = gameData.blackUsername();
+        if (username.equals(whiteUsername)) {
+            whiteUsername = null;
+        }
+        if (username.equals(blackUsername)) {
+            blackUsername = null;
+        }
+        if (whiteUsername!=gameData.whiteUsername() || blackUsername!=gameData.blackUsername()) {
+            gameDao.updateGame(gameData.gameID(),whiteUsername,blackUsername,gameData.gameName(),gameData.game());
+        }
+        return new GameData(gameID,whiteUsername,blackUsername,gameData.gameName(),gameData.game());
     }
 }
