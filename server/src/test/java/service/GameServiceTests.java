@@ -9,6 +9,7 @@ import model.result.ListGamesResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import chess.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -164,5 +165,25 @@ public class GameServiceTests {
     @DisplayName("Connect - Negative Case (Invalid Game ID)")
     void connectBadID() {
         assertThrows(Exception.class, () -> service.connect(auth, -1));
+    }
+
+    @Test
+    @DisplayName("Make Move - Positive Case")
+    void makeMoveSuccess() {
+        int gameID = setupGame();
+        ChessPosition start = new ChessPosition(2, 5);
+        ChessPosition end = new ChessPosition(4, 5);
+        ChessMove move = new ChessMove(start, end, null);
+
+        GameData result = assertDoesNotThrow(() -> service.makeMove(auth, gameID, move));
+
+        assertNull(result.game().getBoard().getPiece(start));
+        ChessPiece newPiece = new ChessPiece(ChessGame.TeamColor.WHITE, ChessPiece.PieceType.PAWN);
+        assertEquals(newPiece, result.game().getBoard().getPiece(end));
+        assertEquals(ChessGame.TeamColor.BLACK, result.game().getTeamTurn());
+
+        GameData saved = assertDoesNotThrow(() -> service.connect(auth, gameID));
+        assertEquals(result.game().getBoard(), saved.game().getBoard());
+        assertEquals(ChessGame.TeamColor.BLACK, saved.game().getTeamTurn());
     }
 }

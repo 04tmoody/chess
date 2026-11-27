@@ -14,12 +14,14 @@ public class ChessPiece {
 
     final private ChessGame.TeamColor color;
     final private ChessPiece.PieceType type;
-    final transient private ChessMovementRule movementRule;
 
     public ChessPiece(ChessGame.TeamColor pieceColor, ChessPiece.PieceType type) {
         this.color = pieceColor;
         this.type = type;
-        movementRule = switch (type) {
+    }
+
+    private ChessMovementRule getMovementRule() {
+        return switch (type) {
             case KING -> new ChessKingRule();
             case QUEEN -> new ChessQueenRule();
             case BISHOP -> new ChessBishopRule();
@@ -114,6 +116,6 @@ public class ChessPiece {
      * @return Collection of valid moves
      */
     public Collection<ChessMove> pieceMoves(ChessBoard board, ChessPosition myPosition) {
-        return movementRule.pieceMoves(this,board,myPosition);
+        return getMovementRule().pieceMoves(this,board,myPosition);
     }
 }
