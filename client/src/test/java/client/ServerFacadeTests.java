@@ -20,7 +20,7 @@ public class ServerFacadeTests {
         server = new Server();
         var port = server.run(0);
         System.out.println("Started test HTTP server on " + port);
-        sf = new ServerFacade("http://localhost:"+port);
+        sf = new ServerFacade("http://localhost:"+port,null);
     }
 
     @AfterAll

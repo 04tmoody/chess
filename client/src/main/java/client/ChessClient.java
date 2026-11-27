@@ -26,7 +26,7 @@ public class ChessClient implements ServerMessageObserver {
     private ChessGame.TeamColor userColor = null;
 
     public ChessClient(String serverUrl) {
-        server = new ServerFacade(serverUrl);
+        server = new ServerFacade(serverUrl,this);
         display = new ChessDisplay();
     }
 
@@ -290,6 +290,7 @@ public class ChessClient implements ServerMessageObserver {
                     throw new Exception();
                 }
                 int gameID = games.get(game-1).gameID();
+                server.joinGame(gameID,null,auth);
                 System.out.println("Observing Game '"+games.get(game-1).gameName()+ "'!");
                 currentGame = games.get(game-1);
                 userColor = ChessGame.TeamColor.WHITE;

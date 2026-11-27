@@ -6,6 +6,8 @@ import model.GameData;
 import model.UserData;
 import model.request.*;
 import model.result.*;
+import websocket.commands.UserGameCommand;
+import static websocket.commands.UserGameCommand.CommandType.*;
 
 import java.net.*;
 import java.net.http.*;
@@ -17,9 +19,12 @@ import java.util.List;
 public class ServerFacade {
     private final HttpClient client = HttpClient.newHttpClient();
     private final String serverUrl;
+    private final ServerMessageObserver observer;
+    private WebSocketCommunicator ws;
 
-    public ServerFacade(String url) {
+    public ServerFacade(String url, ServerMessageObserver observer) {
         serverUrl = url;
+        this.observer = observer;
     }
 
     public AuthData register(String username, String password, String email) throws Exception {
@@ -53,9 +58,13 @@ public class ServerFacade {
     }
 
     public void joinGame(int gameID, String color, String auth) throws Exception {
-        var request = buildRequest("PUT", "/game", new JoinGameRequest(color,gameID), auth);
-        var response = sendRequest(request);
-        handleResponse(response, null);
+        if (color!=null) {
+            var request = buildRequest("PUT", "/game", new JoinGameRequest(color, gameID), auth);
+            var response = sendRequest(request);
+            handleResponse(response, null);
+        }
+        this.ws = new WebSocketCommunicator(serverUrl, observer);
+        ws.connect(auth,gameID);
     }
 
     private HttpRequest buildRequest(String method, String path, Object body) {

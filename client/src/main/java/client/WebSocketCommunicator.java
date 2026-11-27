@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 
+import static websocket.commands.UserGameCommand.CommandType.CONNECT;
+
 //need to extend Endpoint for websocket to work properly
 public class WebSocketCommunicator extends Endpoint {
 
@@ -39,10 +41,10 @@ public class WebSocketCommunicator extends Endpoint {
     public void onOpen(Session session, EndpointConfig endpointConfig) {
     }
 
-    public void enterPetShop(String visitorName) throws Exception {
+    public void connect(String auth, int gameID) throws Exception {
         try {
-            var action = new UserGameCommand(UserGameCommand.CommandType.CONNECT, visitorName, 0);
-            this.session.getBasicRemote().sendText(new Gson().toJson(action));
+            UserGameCommand command = new UserGameCommand(CONNECT, auth, gameID);
+            this.session.getBasicRemote().sendText(new Gson().toJson(command));
         } catch (IOException ex) {
             throw new Exception("Error - "+ex.getMessage());
         }
