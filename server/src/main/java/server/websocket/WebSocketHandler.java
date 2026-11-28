@@ -1,5 +1,6 @@
 
 package server.websocket;
+import chess.ChessGame;
 import com.google.gson.Gson;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsCloseHandler;
@@ -82,7 +83,44 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         manager.broadcastAll(connection,notification);
     }
 
-    private void makeMove(UserGameCommand command, Connection connection) {}
+    private void makeMove(UserGameCommand command, Connection connection) throws Exception {
+        String auth = command.getAuthToken();
+        int gameID = command.getGameID();
+
+        String username = authService.username(auth);
+
+        ConnectionManager manager = connections.get(gameID);
+        GameData gameData = gameService.makeMove(auth, gameID, command.getMove());
+
+        ServerMessage gameMessage = new LoadGameMessage(gameData.game());
+
+        String moveMessage = username + " made a move: "+command.getMove().toString();
+        ServerMessage notification = new NotificationMessage(moveMessage);
+
+        String eventMessage = null;
+        ChessGame game = gameData.game();
+        if (game.isInCheckmate(game.getTeamTurn())) {
+            eventMessage = "Checkmate! Game Over!";
+        } else if (game.isInStalemate(game.getTeamTurn())) {
+            eventMessage = "Stalemate! Game Over!";
+        } else if (game.isInCheck(game.getTeamTurn())) {
+            eventMessage = "Check!";
+        }
+        String eventUser = switch (game.getTeamTurn())  {
+            case ChessGame.TeamColor.WHITE -> gameData.whiteUsername();
+            case ChessGame.TeamColor.BLACK -> gameData.blackUsername();
+        };
+        if (eventUser==null) {
+            eventUser = game.getTeamTurn().toString();
+        }
+
+        manager.broadcastAll(gameMessage);
+        manager.broadcastAll(connection,notification);
+        if (eventMessage != null) {
+            manager.broadcastAll(new NotificationMessage(eventUser + " is in " + eventMessage));
+        }
+    }
+
     private void leave(UserGameCommand command, Connection connection) {}
     private void resign(UserGameCommand command, Connection connection) {}
 }
