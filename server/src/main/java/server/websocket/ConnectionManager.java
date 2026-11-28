@@ -40,4 +40,8 @@ public class ConnectionManager {
             }
         }
     }
+
+    public boolean contains(Connection connection) {
+        return connections.containsKey(connection);
+    }
 }

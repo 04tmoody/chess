@@ -34,7 +34,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleClose(@NotNull WsCloseContext ctx) throws Exception {
-
+        var connection = new Connection(ctx.session);
+        for (ConnectionManager cm : connections.values()) {
+            cm.remove(connection);
+        }
     }
 
     @Override
@@ -57,6 +60,17 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }  catch (Exception e) {
             connection.send(new Gson().toJson(new ErrorMessage("Error: "+e.getMessage())));
         }
+    }
+
+    private ConnectionManager getConnectionManager(int gameID, Connection connection) throws Exception {
+        if (!connections.containsKey(gameID)) {
+            throw new Exception("Error: Game Session Does Not Exist");
+        }
+        ConnectionManager manager = connections.get(gameID);
+        if (!manager.contains(connection)) {
+            throw new Exception("Error: Not Connected to Session");
+        }
+        return manager;
     }
 
     private void connect(UserGameCommand command, Connection connection) throws Exception {
@@ -89,7 +103,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         String username = authService.username(auth);
 
-        ConnectionManager manager = connections.get(gameID);
+        ConnectionManager manager = getConnectionManager(gameID, connection);
         GameData gameData = gameService.makeMove(auth, gameID, command.getMove());
 
         ServerMessage gameMessage = new LoadGameMessage(gameData.game());
@@ -127,7 +141,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         String username = authService.username(auth);
 
-        ConnectionManager manager = connections.get(gameID);
+        ConnectionManager manager = getConnectionManager(gameID, connection);
         gameService.leave(auth, gameID);
 
         ServerMessage message = new NotificationMessage(username+" left the game...");
@@ -142,7 +156,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         String username = authService.username(auth);
 
-        ConnectionManager manager = connections.get(gameID);
+        ConnectionManager manager = getConnectionManager(gameID, connection);
         gameService.resign(auth, gameID);
 
         ServerMessage message = new NotificationMessage(username+" resigned! Game Over!");
