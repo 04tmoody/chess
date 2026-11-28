@@ -1,5 +1,6 @@
 package client;
 
+import chess.ChessMove;
 import com.google.gson.Gson;
 
 import jakarta.websocket.*;
@@ -33,9 +34,9 @@ public class WebSocketCommunicator extends Endpoint {
             this.session.addMessageHandler(String.class, message -> {
                 ServerMessage serverMessage = new Gson().fromJson(message, ServerMessage.class);
                 switch (serverMessage.getServerMessageType()) {
-                    case LOAD_GAME -> observer.notify(new Gson().fromJson(message, LoadGameMessage.class));
-                    case NOTIFICATION -> observer.notify(new Gson().fromJson(message, NotificationMessage.class));
-                    case ERROR -> observer.notify(new Gson().fromJson(message, ErrorMessage.class));
+                    case LOAD_GAME -> this.observer.notify(new Gson().fromJson(message, LoadGameMessage.class));
+                    case NOTIFICATION -> this.observer.notify(new Gson().fromJson(message, NotificationMessage.class));
+                    case ERROR -> this.observer.notify(new Gson().fromJson(message, ErrorMessage.class));
                 }
             });
         } catch (DeploymentException | IOException | URISyntaxException ex) {
@@ -57,6 +58,22 @@ public class WebSocketCommunicator extends Endpoint {
 
     public void connect(String auth, int gameID) throws Exception {
         sendMessage(new UserGameCommand(CONNECT, auth, gameID));
+    }
+
+    public void makeMove(String auth, int gameID, ChessMove move) throws Exception {
+        sendMessage(new UserGameCommand(MAKE_MOVE, auth, gameID, move));
+    }
+
+    public void leave(String auth, int gameID) throws Exception {
+        sendMessage(new UserGameCommand(LEAVE, auth, gameID));
+    }
+
+    public void resign(String auth, int gameID) throws Exception {
+        sendMessage(new UserGameCommand(RESIGN, auth, gameID));
+    }
+
+    public void close() throws Exception {
+        session.close();
     }
 
 }
