@@ -121,6 +121,20 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void leave(UserGameCommand command, Connection connection) {}
-    private void resign(UserGameCommand command, Connection connection) {}
+    private void leave(UserGameCommand command, Connection connection) {
+
+    }
+
+    private void resign(UserGameCommand command, Connection connection) throws Exception {
+        String auth = command.getAuthToken();
+        int gameID = command.getGameID();
+
+        String username = authService.username(auth);
+
+        ConnectionManager manager = connections.get(gameID);
+        gameService.resign(auth, gameID);
+
+        ServerMessage message = new NotificationMessage(username+" resigned! Game Over!");
+        manager.broadcastAll(message);
+    }
 }
