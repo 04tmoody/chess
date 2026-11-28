@@ -360,8 +360,45 @@ public class ChessClient implements ServerMessageObserver {
         return new ChessPosition(row, col);
     }
 
-    private void makeMove(Scanner scanner) {
+    private ChessPiece.PieceType pieceInput(Scanner scanner) {
+        String piece = " ";
+        while (!"NBRQ".contains(piece.substring(0,1))) {
+            System.out.print("Promote To (N/B/R/Q): ");
+            piece = scanner.nextLine()+" ";
+        }
+        return switch (piece) {
+            case "N" -> ChessPiece.PieceType.KNIGHT;
+            case "B" -> ChessPiece.PieceType.BISHOP;
+            case "R" -> ChessPiece.PieceType.ROOK;
+            default -> ChessPiece.PieceType.QUEEN;
+        };
+    }
 
+    private void makeMove(Scanner scanner) {
+        System.out.println("What move would you like to make? (ex. a1 b2)");
+        System.out.print("Enter Move: ");
+        String moveInput = scanner.nextLine();
+        try {
+            String[] positions = moveInput.split(" ");
+            if (positions.length!=2) {
+                throw new Exception();
+            }
+            ChessPosition start = parsePosition(positions[0]);
+            ChessPosition end = parsePosition(positions[1]);
+            ChessPiece.PieceType promotionPiece = null;
+            if (currentGame.getBoard().getPiece(start).getPieceType()==ChessPiece.PieceType.PAWN
+                && (end.getRow()==1 || end.getRow()==8)) {
+                promotionPiece = pieceInput(scanner);
+            }
+            ChessMove move = new ChessMove(start,end,promotionPiece);
+            try {
+                server.makeMove(auth,currentGameID,move);
+            } catch (Exception e) {
+                System.out.println("That move isn't valid!");
+            }
+        } catch (Exception e) {
+            System.out.println("Hmmm... I don't quite understand that move. Try a different one!");
+        }
     }
 
     public void notify(ServerMessage message) {
