@@ -47,13 +47,16 @@ public class WebSocketCommunicator extends Endpoint {
     public void onOpen(Session session, EndpointConfig endpointConfig) {
     }
 
-    public void connect(String auth, int gameID) throws Exception {
+    private void sendMessage(UserGameCommand command) throws Exception {
         try {
-            UserGameCommand command = new UserGameCommand(CONNECT, auth, gameID);
             this.session.getBasicRemote().sendText(new Gson().toJson(command));
         } catch (IOException ex) {
-            throw new Exception("Error - "+ex.getMessage());
+            throw new Exception("Error: "+ex.getMessage());
         }
+    }
+
+    public void connect(String auth, int gameID) throws Exception {
+        sendMessage(new UserGameCommand(CONNECT, auth, gameID));
     }
 
 }
