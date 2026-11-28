@@ -5,8 +5,6 @@ import chess.*;
 import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
-import client.ServerFacade;
-import com.google.gson.Gson;
 import model.AuthData;
 import model.GameData;
 import ui.ChessDisplay;
@@ -88,8 +86,8 @@ public class ChessClient implements ServerMessageObserver {
         command = (command+" -").trim().split("\\s+", 2)[0]; // Get First Word
         switch (command) {
             case "help" -> inGameHelp();
-            case "redraw", "board" -> System.out.println("Redrawing Board...");
-            case "leave" -> inGame=false;
+            case "redraw", "board" -> redrawBoard();
+            case "leave" -> leave();
             case "make", "move" -> System.out.println("Making Move");
             case "resign" -> System.out.println("Resigning");
             case "highlight", "legal", "moves" -> System.out.println("Highlighting Legal Moves");
@@ -123,7 +121,7 @@ public class ChessClient implements ServerMessageObserver {
         System.out.println("To get started playing the game, type one of the following commands:\n"+
                 "\t'help' - print out these instructions\n"+
                 "\t'redraw chess board' - show the current board state\n"+
-                "\t'leave' - leave the current game you're playing (Warning: You cannot come back)\n" +
+                "\t'leave' - leave the current game you're playing\n" +
                 "\t'make move' - if it's your turn, move one of your pieces\n" +
                 "\t'resign' - forfeit and end the game\n"+
                 "\t'highlight legal moves' - show what moves a piece can make\n"+
@@ -265,13 +263,14 @@ public class ChessClient implements ServerMessageObserver {
                 } else {
                     color = blackTaken ? "WHITE" : "BLACK";
                 }
-                currentGame = games.get(game-1).game();
+                currentGameID = gameID;
                 userColor = color.equals("WHITE") ? ChessGame.TeamColor.WHITE : ChessGame.TeamColor.BLACK;
                 inGame = true;
                 server.joinGame(gameID,color,auth);
                 System.out.println("Joined Game '"+games.get(game-1).gameName()+
                         "' as "+color.toUpperCase(Locale.ROOT)+"!");
             } catch (Exception ex) {
+                resetGameState();
                 System.out.printf("Game #%s could not be found. Try a number from 1-%d\n",gameInput,games.size());
             }
         } catch (Exception ex) {
@@ -291,17 +290,25 @@ public class ChessClient implements ServerMessageObserver {
                     throw new Exception();
                 }
                 int gameID = games.get(game-1).gameID();
-                currentGame = games.get(game-1).game();
-                userColor = ChessGame.TeamColor.WHITE;
+                currentGameID = gameID;
+                userColor = null;
                 inGame = true;
                 server.joinGame(gameID,null,auth);
                 System.out.println("Observing Game '"+games.get(game-1).gameName()+ "'!");
             } catch (Exception ex) {
+                resetGameState();
                 System.out.printf("Game #%s could not be found. Try a number from 1-%d\n",gameInput,games.size());
             }
         } catch (Exception ex) {
             System.out.println("Hmmm... Something went wrong finding games to play. Try again later.");
         }
+    }
+
+    private void resetGameState() {
+        inGame = false;
+        currentGame = null;
+        currentGameID = null;
+        userColor = null;
     }
 
     private void changeSettings(Scanner scanner) {
@@ -321,17 +328,52 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
+    private void redrawBoard() {
+        System.out.println();
+        display.displayBoard(currentGame.getBoard(),userColor==ChessGame.TeamColor.BLACK);
+        System.out.println(SET_TEXT_COLOR_LIGHT_GREY + "\t\t" + currentGame.getTeamTurn() + " to move" + RESET_TEXT_COLOR);
+        if (userColor!=null) {
+            System.out.println(SET_TEXT_COLOR_LIGHT_GREY + "\t  Your Color: "+userColor+RESET_TEXT_COLOR);
+        }
+    }
+
+    private void leave() {
+        try {
+            server.leave(auth, currentGameID);
+            resetGameState();
+            System.out.println("Leaving game!");
+        } catch (Exception e) {
+            System.out.println("Something went wrong trying to leave. Try again later!");
+        }
+    }
+
+    private ChessPosition parsePosition(String input) throws Exception {
+        input = input.trim().toLowerCase(Locale.ROOT);
+        if (input.length() != 2) {
+            throw new Exception("Invalid position");
+        }
+        int col = "abcdefgh".indexOf(input.charAt(0)) + 1;
+        int row = "12345678".indexOf(input.charAt(1)) + 1;
+        if (col == 0 || row == 0) {
+            throw new Exception("Invalid position");
+        }
+        return new ChessPosition(row, col);
+    }
+
+    private void makeMove(Scanner scanner) {
+
+    }
+
     public void notify(ServerMessage message) {
         switch (message.getServerMessageType()) {
             case LOAD_GAME -> {
                 LoadGameMessage loadGame = (LoadGameMessage) message;
                 currentGame = loadGame.getGame();
-                display.displayBoard(currentGame.getBoard(),userColor==ChessGame.TeamColor.BLACK);
-                System.out.println(currentGame.getTeamTurn() + "'s turn");
+                redrawBoard();
             }
             case NOTIFICATION -> {
                 NotificationMessage notification = (NotificationMessage) message;
-                System.out.println("\n"+notification.getMessage());
+                System.out.println("\n" + SET_TEXT_COLOR_BLUE + notification.getMessage() + RESET_TEXT_COLOR);
             }
             case ERROR -> {
                 ErrorMessage errorMessage = (ErrorMessage) message;
