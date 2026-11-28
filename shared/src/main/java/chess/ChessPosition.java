@@ -50,6 +50,6 @@ public class ChessPosition {
 
     @Override
     public String toString() {
-        return "("+row+","+col+")";
+        return "" + " abcdefgh".charAt(col)+"012345678".charAt(row);
     }
 }

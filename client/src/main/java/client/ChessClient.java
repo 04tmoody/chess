@@ -83,12 +83,12 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     private void inGameCommand(Scanner scanner, String command) {
-        command = (command+" -").trim().split("\\s+", 2)[0]; // Get First Word
+        command = (command+" -").trim().split(" ", 2)[0]; // Get First Word
         switch (command) {
             case "help" -> inGameHelp();
             case "redraw", "board" -> redrawBoard();
             case "leave" -> leave();
-            case "make", "move" -> System.out.println("Making Move");
+            case "make", "move" -> makeMove(scanner);
             case "resign" -> System.out.println("Resigning");
             case "highlight", "legal", "moves" -> System.out.println("Highlighting Legal Moves");
             case "settings" -> changeSettings(scanner);
@@ -364,9 +364,9 @@ public class ChessClient implements ServerMessageObserver {
         String piece = " ";
         while (!"NBRQ".contains(piece.substring(0,1))) {
             System.out.print("Promote To (N/B/R/Q): ");
-            piece = scanner.nextLine()+" ";
+            piece = scanner.nextLine().toUpperCase(Locale.ROOT)+" ";
         }
-        return switch (piece) {
+        return switch (piece.substring(0,1)) {
             case "N" -> ChessPiece.PieceType.KNIGHT;
             case "B" -> ChessPiece.PieceType.BISHOP;
             case "R" -> ChessPiece.PieceType.ROOK;
@@ -375,6 +375,14 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     private void makeMove(Scanner scanner) {
+        if (userColor == null) {
+            System.out.println("Observers cannot make moves!");
+            return;
+        }
+        if (currentGame == null) {
+            System.out.println("The game is still loading!");
+            return;
+        }
         System.out.println("What move would you like to make? (ex. a1 b2)");
         System.out.print("Enter Move: ");
         String moveInput = scanner.nextLine();
@@ -385,16 +393,23 @@ public class ChessClient implements ServerMessageObserver {
             }
             ChessPosition start = parsePosition(positions[0]);
             ChessPosition end = parsePosition(positions[1]);
+
+            ChessPiece piece = currentGame.getBoard().getPiece(start);
+
+            if (piece == null) {
+                System.out.println("There is no piece at that position!");
+                return;
+            }
+
             ChessPiece.PieceType promotionPiece = null;
-            if (currentGame.getBoard().getPiece(start).getPieceType()==ChessPiece.PieceType.PAWN
-                && (end.getRow()==1 || end.getRow()==8)) {
+            if (piece.getPieceType()==ChessPiece.PieceType.PAWN && (end.getRow()==1 || end.getRow()==8)) {
                 promotionPiece = pieceInput(scanner);
             }
             ChessMove move = new ChessMove(start,end,promotionPiece);
             try {
                 server.makeMove(auth,currentGameID,move);
             } catch (Exception e) {
-                System.out.println("That move isn't valid!");
+                System.out.println("Unable to send move. Try again later!");
             }
         } catch (Exception e) {
             System.out.println("Hmmm... I don't quite understand that move. Try a different one!");
@@ -414,6 +429,7 @@ public class ChessClient implements ServerMessageObserver {
             }
             case ERROR -> {
                 ErrorMessage errorMessage = (ErrorMessage) message;
+                System.out.println();
                 System.out.println(SET_TEXT_COLOR_RED + errorMessage.getErrorMessage() + RESET_TEXT_COLOR);
             }
         }

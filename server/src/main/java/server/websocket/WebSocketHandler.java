@@ -58,7 +58,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 case RESIGN -> resign(command, connection);
             }
         }  catch (Exception e) {
-            connection.send(new Gson().toJson(new ErrorMessage("Error: "+e.getMessage())));
+            connection.send(new Gson().toJson(new ErrorMessage(e.getMessage())));
         }
     }
 
@@ -128,8 +128,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             eventUser = game.getTeamTurn().toString();
         }
 
-        manager.broadcastAll(gameMessage);
         manager.broadcastAll(connection,notification);
+        manager.broadcastAll(gameMessage);
         if (eventMessage != null) {
             manager.broadcastAll(new NotificationMessage(eventUser + " is in " + eventMessage));
         }

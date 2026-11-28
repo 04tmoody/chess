@@ -86,13 +86,13 @@ public class GameService {
         boolean isWhite = username.equals(gameData.whiteUsername());
         boolean isBlack = username.equals(gameData.blackUsername());
         if (!(isWhite || isBlack)) {
-            throw new Exception("Error: moving as observer");
+            throw new Exception("Error: Observer Trying to Move");
         }
         if ((turn==ChessGame.TeamColor.WHITE && !isWhite) || (turn==ChessGame.TeamColor.BLACK && !isBlack)) {
-            throw new Exception("Error: moving out of turn");
+            throw new Exception("Error: Moving out of Turn");
         }
         if (game.isGameOver()) {
-            throw new Exception("Error: moving after game over");
+            throw new Exception("Error: Moving after Game Ended");
         }
         game.makeMove(move);
         ChessGame.TeamColor nextTurn = game.getTeamTurn();
@@ -110,10 +110,10 @@ public class GameService {
         boolean isWhite = username.equals(gameData.whiteUsername());
         boolean isBlack = username.equals(gameData.blackUsername());
         if (!(isWhite || isBlack)) {
-            throw new Exception("Error: resigning as observer");
+            throw new Exception("Error: Resigning as observer");
         }
         if (game.isGameOver()) {
-            throw new Exception("Error: resigning after game over");
+            throw new Exception("Error: Resigning after game ended");
         }
         game.setGameOver(true);
         gameDao.updateGame(gameData.gameID(),gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),game);
