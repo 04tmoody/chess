@@ -1,15 +1,14 @@
 package ui;
 
-import chess.ChessBoard;
-import chess.ChessGame;
+import chess.*;
+
 import static chess.ChessGame.TeamColor.*;
-import chess.ChessPiece;
+
 import chess.ChessPiece.*;
 import static chess.ChessPiece.PieceType.*;
 import static ui.EscapeSequences.*;
 
-import chess.ChessPosition;
-
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +19,8 @@ public class ChessDisplay {
     Map<PieceType,String> blackIcons;
     String lightColor;
     String darkColor;
+    String lightHighlightColor;
+    String darkHighlightColor;
     String resetColor;
     String labelColor;
     String whitePieceColor;
@@ -48,11 +49,17 @@ public class ChessDisplay {
         labelColor = SET_TEXT_COLOR_LIGHT_GREY;
         lightColor = setColor(false,207,173,91);//SET_BG_COLOR_LIGHT_GREY;
         darkColor = setColor(false,164,119,54);//SET_BG_COLOR_DARK_GREY;
+        lightHighlightColor = setColor(false,238, 238, 210);
+        darkHighlightColor = setColor(false,118, 150, 86);
         resetColor = RESET_BG_COLOR + RESET_TEXT_COLOR;
 
     }
 
     public void displayBoard(ChessBoard board, boolean flipped) {
+        displayBoard(board,flipped,List.of());
+    }
+
+    public void displayBoard(ChessBoard board, boolean flipped, Collection<ChessPosition> highlightedSpaces) {
 
         List<String> columns = List.of("a","b","c","d","e","f","g","h");
         if (flipped) {
@@ -76,11 +83,14 @@ public class ChessDisplay {
                     icon = (piece.getTeamColor() == WHITE ? whitePieceColor : blackPieceColor) + icon;
                 }
                 icon = icon + RESET_TEXT_COLOR;
-                if ((row+col)%2==1) {
-                    System.out.print(lightColor);
-                }
-                else {
-                    System.out.print(darkColor);
+                ChessPosition space = new ChessPosition(row,col);
+                boolean isLight = (row + col) % 2 == 1;
+                boolean isHighlighted = highlightedSpaces.contains(space);
+
+                if (isHighlighted) {
+                    System.out.print(isLight ? lightHighlightColor : darkHighlightColor);
+                } else {
+                    System.out.print(isLight ? lightColor : darkColor);
                 }
                 System.out.printf(" %s ",icon);
                 System.out.print(resetColor);
