@@ -436,7 +436,7 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
-    public void highlightLegalMoves(Scanner scanner) {
+    private void highlightLegalMoves(Scanner scanner) {
         if (currentGame == null) {
             System.out.println("The game is still loading!");
             return;

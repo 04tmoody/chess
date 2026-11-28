@@ -18,6 +18,7 @@ import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -42,7 +43,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleConnect(@NotNull WsConnectContext ctx) throws Exception {
-        System.out.println("Websocket connected");
         ctx.enableAutomaticPings();
     }
 
@@ -58,7 +58,14 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 case RESIGN -> resign(command, connection);
             }
         }  catch (Exception e) {
-            connection.send(new Gson().toJson(new ErrorMessage(e.getMessage())));
+            String message = e.getMessage();
+            if (message == null) {
+                message = "Invalid command";
+            }
+            if (!message.toLowerCase(Locale.ROOT).contains("error")) {
+                message = "Error: " + message;
+            }
+            connection.send(new Gson().toJson(new ErrorMessage(message)));
         }
     }
 
@@ -128,8 +135,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             eventUser = game.getTeamTurn().toString();
         }
 
-        manager.broadcastAll(connection,notification);
         manager.broadcastAll(gameMessage);
+        manager.broadcastAll(connection,notification);
+
         if (eventMessage != null) {
             manager.broadcastAll(new NotificationMessage(eventUser + " is in " + eventMessage));
         }
