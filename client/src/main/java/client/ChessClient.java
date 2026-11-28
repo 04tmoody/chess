@@ -6,9 +6,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
 import client.ServerFacade;
+import com.google.gson.Gson;
 import model.AuthData;
 import model.GameData;
 import ui.ChessDisplay;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import static ui.EscapeSequences.*;
@@ -22,7 +26,8 @@ public class ChessClient implements ServerMessageObserver {
     private String user = null;
     private boolean finished;
     private final ChessDisplay display;
-    private GameData currentGame = null;
+    private volatile ChessGame currentGame = null;
+    private Integer currentGameID = null;
     private ChessGame.TeamColor userColor = null;
 
     public ChessClient(String serverUrl) {
@@ -35,10 +40,6 @@ public class ChessClient implements ServerMessageObserver {
         System.out.println("Welcome to Chess240!");
         try (Scanner scanner = new Scanner(System.in)) {
             while (!finished) {
-                if (inGame) {
-                    display.displayBoard(currentGame.game().getBoard(),userColor==ChessGame.TeamColor.BLACK);
-                    System.out.println("Playing: "+currentGame.gameName());
-                }
                 System.out.print((loggedIn ? "["+user+"]" : "[Unknown User]")+" >>> ");
                 String command = scanner.nextLine().toLowerCase(Locale.ROOT);
                 if (inGame) {
@@ -267,7 +268,7 @@ public class ChessClient implements ServerMessageObserver {
                 server.joinGame(gameID,color,auth);
                 System.out.println("Joined Game '"+games.get(game-1).gameName()+
                                     "' as "+color.toUpperCase(Locale.ROOT)+"!");
-                currentGame = games.get(game-1);
+                currentGame = games.get(game-1).game();
                 userColor = color.equals("WHITE") ? ChessGame.TeamColor.WHITE : ChessGame.TeamColor.BLACK;
                 inGame = true;
             } catch (Exception ex) {
@@ -292,7 +293,7 @@ public class ChessClient implements ServerMessageObserver {
                 int gameID = games.get(game-1).gameID();
                 server.joinGame(gameID,null,auth);
                 System.out.println("Observing Game '"+games.get(game-1).gameName()+ "'!");
-                currentGame = games.get(game-1);
+                currentGame = games.get(game-1).game();
                 userColor = ChessGame.TeamColor.WHITE;
                 inGame = true;
             } catch (Exception ex) {
@@ -321,6 +322,22 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     public void notify(ServerMessage message) {
-
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                LoadGameMessage loadGame = (LoadGameMessage) message;
+                currentGame = loadGame.getGame();
+                display.displayBoard(currentGame.getBoard(),userColor==ChessGame.TeamColor.BLACK);
+                System.out.println(currentGame.getTeamTurn() + "'s turn");
+            }
+            case NOTIFICATION -> {
+                NotificationMessage notification = (NotificationMessage) message;
+                System.out.println("\n"+notification.getMessage());
+            }
+            case ERROR -> {
+                ErrorMessage errorMessage = (ErrorMessage) message;
+                System.out.println(SET_TEXT_COLOR_RED + errorMessage.getErrorMessage() + RESET_TEXT_COLOR);
+            }
+        }
+        System.out.print((loggedIn ? "[" + user + "]" : "[Unknown User]") + " >>> ");
     }
 }
