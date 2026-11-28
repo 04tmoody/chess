@@ -2,9 +2,8 @@ package client;
 
 import chess.*;
 
-import java.util.List;
-import java.util.Locale;
-import java.util.Scanner;
+import java.util.*;
+
 import model.AuthData;
 import model.GameData;
 import ui.ChessDisplay;
@@ -90,7 +89,7 @@ public class ChessClient implements ServerMessageObserver {
             case "leave" -> leave();
             case "make", "move" -> makeMove(scanner);
             case "resign" -> resign(scanner);
-            case "highlight", "legal", "moves" -> System.out.println("Highlighting Legal Moves");
+            case "highlight", "legal", "moves" -> highlightLegalMoves(scanner);
             case "settings" -> changeSettings(scanner);
             case "logout", "create", "list", "play", "observe", "quit", "login", "register" ->
                     System.out.println("You must leave the game before you can use that command. Type 'leave' to do so!");
@@ -329,8 +328,12 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     private void redrawBoard() {
+        redrawBoard(List.of());
+    }
+
+    private void redrawBoard(Collection<ChessPosition> highlightedSpaces) {
         System.out.println();
-        display.displayBoard(currentGame.getBoard(),userColor==ChessGame.TeamColor.BLACK);
+        display.displayBoard(currentGame.getBoard(),userColor==ChessGame.TeamColor.BLACK,highlightedSpaces);
         System.out.println(SET_TEXT_COLOR_LIGHT_GREY + "\t\t" + currentGame.getTeamTurn() + " to move" + RESET_TEXT_COLOR);
         if (userColor!=null) {
             System.out.println(SET_TEXT_COLOR_LIGHT_GREY + "\t  Your Color: "+userColor+RESET_TEXT_COLOR);
@@ -430,6 +433,32 @@ public class ChessClient implements ServerMessageObserver {
             server.resign(auth,currentGameID);
         } catch (Exception e) {
             System.out.println("Something went wrong trying to resign...");
+        }
+    }
+
+    public void highlightLegalMoves(Scanner scanner) {
+        if (currentGame == null) {
+            System.out.println("The game is still loading!");
+            return;
+        }
+        System.out.println("What piece would you like to highlight moves for?");
+        System.out.print("Enter the position of a piece: ");
+        String space = scanner.nextLine();
+        try {
+            ChessPosition position = parsePosition(space);
+            if (currentGame.getBoard().getPiece(position) == null) {
+                System.out.println("There is no piece at that position!");
+                return;
+            }
+            Collection<ChessMove> moves = currentGame.validMoves(position);
+            HashSet<ChessPosition> highlightedSpaces = new HashSet<>();
+            highlightedSpaces.add(position);
+            for (ChessMove move : moves) {
+                highlightedSpaces.add(move.getEndPosition());
+            }
+            redrawBoard(highlightedSpaces);
+        } catch (Exception e) {
+            System.out.println("I don't understand that position. Try something like 'a1' or 'g7'!");
         }
     }
 

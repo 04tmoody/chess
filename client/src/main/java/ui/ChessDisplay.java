@@ -49,8 +49,8 @@ public class ChessDisplay {
         labelColor = SET_TEXT_COLOR_LIGHT_GREY;
         lightColor = setColor(false,207,173,91);//SET_BG_COLOR_LIGHT_GREY;
         darkColor = setColor(false,164,119,54);//SET_BG_COLOR_DARK_GREY;
-        lightHighlightColor = setColor(false,238, 238, 210);
-        darkHighlightColor = setColor(false,118, 150, 86);
+        lightHighlightColor = setColor(false,184, 216, 121);
+        darkHighlightColor = setColor(false,120, 163, 75);
         resetColor = RESET_BG_COLOR + RESET_TEXT_COLOR;
 
     }
