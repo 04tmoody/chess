@@ -89,7 +89,7 @@ public class ChessClient implements ServerMessageObserver {
             case "redraw", "board" -> redrawBoard();
             case "leave" -> leave();
             case "make", "move" -> makeMove(scanner);
-            case "resign" -> System.out.println("Resigning");
+            case "resign" -> resign(scanner);
             case "highlight", "legal", "moves" -> System.out.println("Highlighting Legal Moves");
             case "settings" -> changeSettings(scanner);
             case "logout", "create", "list", "play", "observe", "quit", "login", "register" ->
@@ -413,6 +413,23 @@ public class ChessClient implements ServerMessageObserver {
             }
         } catch (Exception e) {
             System.out.println("Hmmm... I don't quite understand that move. Try a different one!");
+        }
+    }
+
+    private void resign(Scanner scanner) {
+        if (userColor==null) {
+            System.out.println("Observers can't resign!");
+            return;
+        }
+        System.out.print("Are you sure you want to resign (Y/N): ");
+        boolean confirm = scanner.nextLine().trim().toLowerCase(Locale.ROOT).startsWith("y");
+        if (!confirm) {
+            return;
+        }
+        try {
+            server.resign(auth,currentGameID);
+        } catch (Exception e) {
+            System.out.println("Something went wrong trying to resign...");
         }
     }
 
