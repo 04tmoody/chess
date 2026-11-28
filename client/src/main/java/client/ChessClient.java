@@ -265,12 +265,12 @@ public class ChessClient implements ServerMessageObserver {
                 } else {
                     color = blackTaken ? "WHITE" : "BLACK";
                 }
-                server.joinGame(gameID,color,auth);
-                System.out.println("Joined Game '"+games.get(game-1).gameName()+
-                                    "' as "+color.toUpperCase(Locale.ROOT)+"!");
                 currentGame = games.get(game-1).game();
                 userColor = color.equals("WHITE") ? ChessGame.TeamColor.WHITE : ChessGame.TeamColor.BLACK;
                 inGame = true;
+                server.joinGame(gameID,color,auth);
+                System.out.println("Joined Game '"+games.get(game-1).gameName()+
+                        "' as "+color.toUpperCase(Locale.ROOT)+"!");
             } catch (Exception ex) {
                 System.out.printf("Game #%s could not be found. Try a number from 1-%d\n",gameInput,games.size());
             }
@@ -291,11 +291,11 @@ public class ChessClient implements ServerMessageObserver {
                     throw new Exception();
                 }
                 int gameID = games.get(game-1).gameID();
-                server.joinGame(gameID,null,auth);
-                System.out.println("Observing Game '"+games.get(game-1).gameName()+ "'!");
                 currentGame = games.get(game-1).game();
                 userColor = ChessGame.TeamColor.WHITE;
                 inGame = true;
+                server.joinGame(gameID,null,auth);
+                System.out.println("Observing Game '"+games.get(game-1).gameName()+ "'!");
             } catch (Exception ex) {
                 System.out.printf("Game #%s could not be found. Try a number from 1-%d\n",gameInput,games.size());
             }

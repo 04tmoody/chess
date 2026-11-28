@@ -1,13 +1,12 @@
 package client;
 
+import chess.ChessMove;
 import com.google.gson.Gson;
 import model.AuthData;
 import model.GameData;
 import model.UserData;
 import model.request.*;
 import model.result.*;
-import websocket.commands.UserGameCommand;
-import static websocket.commands.UserGameCommand.CommandType.*;
 
 import java.net.*;
 import java.net.http.*;
@@ -20,7 +19,7 @@ public class ServerFacade {
     private final HttpClient client = HttpClient.newHttpClient();
     private final String serverUrl;
     private final ServerMessageObserver observer;
-    private WebSocketCommunicator ws;
+    private WebSocketCommunicator ws = null;
 
     public ServerFacade(String url, ServerMessageObserver observer) {
         serverUrl = url;
@@ -65,6 +64,20 @@ public class ServerFacade {
         }
         this.ws = new WebSocketCommunicator(serverUrl, observer);
         ws.connect(auth,gameID);
+    }
+
+    public void makeMove(String auth, int gameID, ChessMove move) throws Exception {
+        ws.makeMove(auth,gameID,move);
+    }
+
+    public void resign(String auth, int gameID) throws Exception {
+        ws.resign(auth,gameID);
+    }
+
+    public void leave(String auth, int gameID) throws Exception {
+        ws.leave(auth,gameID);
+        ws.close();
+        ws = null;
     }
 
     private HttpRequest buildRequest(String method, String path, Object body) {
